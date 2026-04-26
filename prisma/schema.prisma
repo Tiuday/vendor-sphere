@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          Role      @default(CUSTOMER)
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  vendor        Vendor?
+  orders        Order[]
+  reviews       Review[]
+  conversations Conversation[]
+}
+
+enum Role {
+  CUSTOMER
+  VENDOR
+  ADMIN
+}
+
+model Vendor {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id])
+  name         String
+  slug         String    @unique
+  description  String?
+  category     String
+  logo         String?
+  coverImage   String?
+  gstNumber    String?
+  phone        String?
+  address      String?
+  city         String?
+  state        String?
+  rating       Float     @default(0)
+  totalOrders  Int       @default(0)
+  isVerified   Boolean   @default(false)
+  isOnline     Boolean   @default(false)
+  responseTime String?
+  products     Product[]
+  reviews      Review[]
+  orders       Order[]
+  createdAt    DateTime  @default(now())
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  vendorId    String
+  vendor      Vendor      @relation(fields: [vendorId], references: [id])
+  name        String
+  description String?
+  price       Float
+  oldPrice    Float?
+  category    String
+  images      String[]
+  emoji       String?
+  stock       Int         @default(0)
+  tags        String[]
+  isActive    Boolean     @default(true)
+  isFeatured  Boolean     @default(false)
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  customerId String
+  customer   User        @relation(fields: [customerId], references: [id])
+  vendorId   String
+  vendor     Vendor      @relation(fields: [vendorId], references: [id])
+  status     OrderStatus @default(PENDING)
+  total      Float
+  address    String
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  price     Float
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  vendorId  String
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  vendorId  String
+  messages  Message[]
+  createdAt DateTime  @default(now())
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  senderId       String
+  content        String
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+}
+
+model Ad {
+  id        String   @id @default(cuid())
+  type      AdType
+  imageUrl  String?
+  title     String?
+  ctaText   String?
+  ctaUrl    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+enum AdType {
+  BANNER
+  SIDEBAR
+  INLINE
+  VIDEO
+  SPONSORED
+}
